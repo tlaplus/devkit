@@ -33,7 +33,7 @@ Even if we could get the type-checking to work out, unfortunately we run into th
 Consider:
 <code haskell>
 Set(var, val) == var' = val
-IncremementBy(v, c) == Set(v, v + c)
+IncrementBy(v, c) == Set(v, v + c)
 </code>
 When ''IncrementBy(v, c)'' calls ''Set(v, v + c)'', delaying argument evaluation makes this expand in the body of ''Set(var, val)'' to ''v' = v + c''.
 But then what is ''v'' and what is ''c'' in that context?

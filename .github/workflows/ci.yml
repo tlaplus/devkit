@@ -25,20 +25,20 @@ jobs:
           java-version: 21
       - name: Install SBT
         uses: sbt/setup-sbt@v1
-      - name: Validate 2-scanning
-        run: cd 2-scanning && sbt compile test eclipse
-      - name: Validate 3-expressions
-        run: cd 3-expressions && sbt compile test eclipse
-      - name: Validate 4-evaluation
-        run: cd 4-evaluation && sbt compile test eclipse
-      - name: Validate 5-statements
-        run: cd 5-statements && sbt compile test eclipse
-      - name: Validate 6-jlists
-        run: cd 6-jlists && sbt compile test eclipse
-      - name: Validate 7-operators
-        run: cd 7-operators && sbt compile test eclipse
-      - name: Validate 8-actions
-        run: cd 8-actions && sbt compile test eclipse
-      - name: Validate 9-safety
-        run: cd 9-safety && sbt compile test eclipse
+      - name: Validate 02-scanning
+        run: cd 02-scanning && sbt compile test eclipse
+      - name: Validate 03-expressions
+        run: cd 03-expressions && sbt compile test eclipse
+      - name: Validate 04-evaluation
+        run: cd 04-evaluation && sbt compile test eclipse
+      - name: Validate 05-statements
+        run: cd 05-statements && sbt compile test eclipse
+      - name: Validate 06-jlists
+        run: cd 06-jlists && sbt compile test eclipse
+      - name: Validate 07-operators
+        run: cd 07-operators && sbt compile test eclipse
+      - name: Validate 08-actions
+        run: cd 08-actions && sbt compile test eclipse
+      - name: Validate 09-safety
+        run: cd 09-safety && sbt compile test eclipse
 

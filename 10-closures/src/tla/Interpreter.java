@@ -277,9 +277,7 @@ class Interpreter implements Expr.Visitor<Object>,
 
     List<Object> arguments = new ArrayList<>();
     for (Expr argument : expr.arguments) {
-      Stmt.OpDef lambda = new Stmt.OpDef(null, new ArrayList<>(), argument);
-      TlaCallable thunk = new TlaOperator(lambda, this.environment);
-      arguments.add(thunk);
+      arguments.add(new Thunk(argument, this.environment));
     }
 
     TlaCallable operator = (TlaCallable)callee;

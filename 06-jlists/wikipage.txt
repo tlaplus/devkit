@@ -406,7 +406,7 @@ Do the same in the jlist parsing loop in ''primary()'':
 Infix ''/\'' and ''\/'' operators will now be interpreted by our jlist evaluation code, and jlists will be as flat as they possibly can be.
 So concludes this lynchpin tutorial on conjunction & disjunction lists.
 Good job making it to the end!
-If your code got out of sync during this tutorial, you can find its expected state [[https://github.com/tlaplus/devkit/tree/main/6-jlists|here]].
+If your code got out of sync during this tutorial, you can find its expected state [[https://github.com/tlaplus/devkit/tree/main/06-jlists|here]].
 Continue on the [[creating:operators|next page]], where we learn to parse operators with parameters!
 
 ====== Challenges ======

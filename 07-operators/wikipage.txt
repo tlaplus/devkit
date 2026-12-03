@@ -703,7 +703,7 @@ A nice little terse code trick.
 
 And we're done!
 You can now run your interpreter and enjoy the full power of functions & operators with parameters, along with the new universal & existential quantification expressions!
-See the current expected state of your source code [[https://github.com/tlaplus/devkit/tree/main/7-operators|here]].
+See the current expected state of your source code [[https://github.com/tlaplus/devkit/tree/main/07-operators|here]].
 On to the next chapter: [[creating:actions|Variables, States, and Actions]]!
 
 ====== Challenges ======
