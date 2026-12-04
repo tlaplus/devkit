@@ -45,7 +45,62 @@ In formal language design, these are whimsically called //[[https://en.wikipedia
 
 ====== Section 10.6: Local Functions and Closures ======
 
-To implement thunks, we will first follow along with [[https://craftinginterpreters.com/functions.html#local-functions-and-closures|Section 10.6]] of the book to implement closures.
+At this time you might want to read [[https://craftinginterpreters.com/functions.html#local-functions-and-closures|section 10.6]] of //Crafting Interpreters// on implementing closures, although our approach differs slightly.
+It shares the underlying method - the callable object carries around a snapshot of its environment.
+For our changes, instead of modifying & abusing our ''TlaOperator'' class to work like a thunk, we'll just add another implementation of our nice ''TlaCallable'' interface; create a new source file, ''Thunk.java'':
+<code java>
+package tla;
+
+import java.util.List;
+
+record Thunk(Expr expression, Environment closure) implements TlaCallable {
+  @Override
+  public int arity() {
+    return 0;
+  }
+  
+  @Override
+  public Object call(Interpreter interpreter, List<Object> arguments) {
+    return interpreter.executeBlock(expression, closure);
+  }
+}
+</code>
+
+Then, back in ''visitVariableExpr()'' of the ''Interpreter'' class, modify the argument processing to construct a ''Thunk'' instead of evaluating the argument as an expression:
+<code java [highlight_lines_extra="3"]>
+    List<Object> arguments = new ArrayList<>();
+    for (Expr argument : expr.arguments) {
+      arguments.add(new Thunk(argument, this.environment));
+    }
+</code>
+
+And... that's it!
+That is the entirety of the changes necessary to make operators work like macros.
+This final chapter was short & sweet.
+
+====== Differences from TLC ======
+
+That's as far as this tutorial goes!
+We've made a basically functional TLA⁺ model checker.
+If you'd like to extend it, there are a couple important ways in which it falls short of TLC.
+For example, we've accidentally allowed recursive operator definitions without needing the ''RECURSIVE'' keyword, since we don't check that the body of an operator only refers to real definitions until it is executed!
+You can look at the [[https://craftinginterpreters.com/resolving-and-binding.html#semantic-analysis|Semantic Analysis]] section of //Crafting Interpreters// for a blueprint on how to solve this.
+Unfortunately, since we allow operator re-definition in the REPL there is a limit to how watertight you can make this solution.
+
+We also allow considerably more flexible set values than TLC; for example, we allow the set ''{1, {}, {{}}}''. TLC requires all set elements to be the same fundamental datatype.
+You can fix this with additional runtime validation checks.
+
+Finally, our model checker currently does not error on partial (incomplete) state definitions where not every variable has been assigned a value in the next state; this should be detected & surfaced as an error to the user.
+
+Other than that, it's mostly a matter of skipping features for simplicity.
+You now have a solid base on which to build or extend the model checker with any features you wish!
+
+====== Conclusion ======
+
+Congratulations on making it here.
+You now have a fairly functional model checker for TLA⁺!
+You can find the final expected source code snapshot [[https://github.com/tlaplus/devkit/tree/main/10-closures|here]].
+It can be used as the basis for many fun feature prototypes, and hopefully this guide prepared you for work on TLC or other TLA⁺ model checkers.
 
 [[creating:safety|< Previous Page]] | [[creating:start#table_of_contents|Table of Contents]]
 

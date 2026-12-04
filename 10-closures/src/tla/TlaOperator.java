@@ -4,10 +4,7 @@ import java.util.List;
 
 class TlaOperator implements TlaCallable {
   private final Stmt.OpDef declaration;
-  private final Environment closure;
-
-  TlaOperator(Stmt.OpDef declaration, Environment closure) {
-    this.closure = closure;
+  TlaOperator(Stmt.OpDef declaration) {
     this.declaration = declaration;
   }
 
@@ -19,7 +16,7 @@ class TlaOperator implements TlaCallable {
   @Override
   public Object call(Interpreter interpreter,
                      List<Object> arguments) {
-    Environment environment = new Environment(closure);
+    Environment environment = new Environment(interpreter.globals);
     for (int i = 0; i < declaration.params.size(); i++) {
       environment.define(declaration.params.get(i), arguments.get(i));
     }

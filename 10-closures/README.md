@@ -1,6 +1,6 @@
 ## Overview
 
-This directory contains files relevant to the tutorial [Closures, Resolving, and Binding](https://docs.tlapl.us/creating:closures).
+This directory contains files relevant to the tutorial [Paramaters as Closures](https://docs.tlapl.us/creating:closures).
 You can see the expected state of the source code after the tutorial in the [src](src) directory.
 Unit tests (not covered in the tutorial) are in the [test](test) directory.
 

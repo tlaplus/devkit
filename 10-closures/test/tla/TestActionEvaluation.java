@@ -309,6 +309,24 @@ public class TestActionEvaluation {
         """;
     isTrace(spec, Map.of("x", 0, "y", 0));
   }
+  
+  @Test
+  public void testThunkAction() {
+    String spec = """
+        VARIABLE x
+        Increment(v) == v' = v + 1
+        Init == x = 1
+        Next == Increment(x)
+        Inv == 0 < x
+        """;
+    isTrace(
+        spec,
+        Map.of("x", 1),
+        Map.of("x", 2),
+        Map.of("x", 3),
+        Map.of("x", 4),
+        Map.of("x", 5));
+  }
 
   private static void stepThroughActions(String spec, String... actions) {
     try (IOCapture io = new IOCapture()) {

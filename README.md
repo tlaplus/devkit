@@ -17,5 +17,5 @@ Each tutorial chapter has a corresponding mirror/backup/snapshot directory in th
 |       7 | [Functions, Operators, and Parameters](https://docs.tlapl.us/creating:operators)  | [07-operators](07-operators)     |
 |       8 | [Variables, State, and Actions](https://docs.tlapl.us/creating:actions)           | [08-actions](08-actions)         |
 |       9 | [Model-Checking Safety Properties](https://docs.tlapl.us/creating:safety)         | [09-safety](09-safety)           |
-|      10 | [Closures, Resolving, and Binding](https://docs.tlapl.us/creating:closures)       | [10-closures](10-closures)     |
+|      10 | [Parameters as Closures](https://docs.tlapl.us/creating:closures)                 | [10-closures](10-closures)     |
 

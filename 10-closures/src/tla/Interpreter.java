@@ -113,7 +113,7 @@ class Interpreter implements Expr.Visitor<Object>,
       throw new RuntimeError(stmt.name, "State variable redeclared as operator.");
     }
 
-    TlaOperator op = new TlaOperator(stmt, environment);
+    TlaOperator op = new TlaOperator(stmt);
     environment.define(stmt.name, op);
     return null;
   }
