@@ -306,13 +306,19 @@ class Interpreter implements Expr.Visitor<Object>,
           primed = false;
         }
       } case ENABLED: {
+        Map<String, Object> oldCurrent = current;
         Map<String, Object> oldNext = next;
         Set<Map<String,Object>> oldPossibleNext = possibleNext;
+        boolean oldPrimed = primed;
         try {
+          current = primed ? next : current;
+          primed = false;
           return !getNextStates(expr.operator, expr.expr, true).isEmpty();
         } finally {
+          current = oldCurrent;
           next = oldNext;
           possibleNext = oldPossibleNext;
+          primed = oldPrimed;
         }
       } case NOT: {
         Object operand = evaluate(expr.expr);

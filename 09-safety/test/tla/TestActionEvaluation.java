@@ -3,6 +3,7 @@ package tla;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import java.util.Arrays;
@@ -149,25 +150,56 @@ public class TestActionEvaluation {
     assertEquals(Arrays.asList(), getNextStates("VARIABLES x, y, z I == x = 5 /\\ z = TRUE", "I"));
   }
 
+  @Test
+  public void falseDisjunctRegressionTest() {
+    assertEquals(List.of(Map.of("x", 0)), getNextStates("VARIABLE x", "x = 0 \\/ (x = 1 /\\ FALSE)"));
+    assertEquals(List.of(Map.of("x", 0)), getNextStates("VARIABLE x", "\\E v \\in {0, 1} : x = v /\\ ~(x = 1)"));
+    assertEquals(List.of(Map.of("x", 1)), getNextStates("VARIABLE x", "\\E v \\in {0, 1} : x = v /\\ ~(x = 0)"));
+  }
+
+  @Test
+  public void emptySetRegressionTest() {
+    assertEquals("false", Utils.interpret("VARIABLE x x \\in {}"));
+    assertEquals("false", Utils.interpret("VARIABLE x \\E v \\in {} : x = v"));
+  }
+
   @SafeVarargs
   private static void isTrace(String input, Map<String, Object>... states) {
+    checkTrace(input, true, states);
+  }
+
+  @SafeVarargs
+  private static void isNotTrace(String input, Map<String, Object>... states) {
+    checkTrace(input, false, states);
+  }
+
+  @SafeVarargs
+  private static void checkTrace(String input, boolean expectValidTrace, Map<String, Object>... states) {
+    assertTrue(states.length > 0, "Trace must contain at least one state");
     try (IOCapture io = new IOCapture()) {
       Interpreter i = new Interpreter(true);
       i.interpret(parse(input));
 
-      boolean isInitialState = true;
       Stmt.Print init = parseAction("Init");
       Stmt.Print next = parseAction("Next");
       Stmt.Print inv = parseAction("Inv");
-      for (Map<String, Object> state : states) {
-        List<Map<String, Object>> nextStates =
-            isInitialState
+      for (int index = 0; index < states.length; index++) {
+        final Map<String, Object> state = states[index];
+        final List<Map<String, Object>> nextStates =
+            index == 0
             ? i.getNextStates(init.location, init.expression, false)
             : i.getNextStates(next.location, next.expression, false);
-        assertTrue(nextStates.contains(state), state.toString() + " not in " + nextStates.toString());
-        i.goToState(state);
-        isInitialState = false;
-        assertTrue((boolean)i.executeBlock(inv.expression, i.globals));
+
+        final boolean shouldBeReachable = expectValidTrace || index < states.length - 1;
+        assertEquals(
+            shouldBeReachable,
+            nextStates.contains(state),
+            state + " compare with possible next states " + nextStates.toString());
+
+        if (shouldBeReachable) {
+          i.goToState(state);
+          assertTrue((boolean)i.executeBlock(inv.expression, i.globals));
+        }
       }
     }
   }
@@ -282,25 +314,82 @@ public class TestActionEvaluation {
         spec,
         Map.of("x", 0),
         Map.of("x", 1),
-        Map.of("x", 2)
+        Map.of("x", 2),
+        Map.of("x", 3)
+    );
+    isNotTrace(
+        spec,
+        Map.of("x", 0),
+        Map.of("x", 1),
+        Map.of("x", 2),
+        Map.of("x", 3),
+        Map.of("x", 4)
     );
   }
 
   @Test
-  public void falseDisjunctRegressionTest() {
-    assertEquals(List.of(Map.of("x", 0)), getNextStates("VARIABLE x", "x = 0 \\/ (x = 1 /\\ FALSE)"));
-    assertEquals(List.of(Map.of("x", 0)), getNextStates("VARIABLE x", "\\E v \\in {0, 1} : x = v /\\ ~(x = 1)"));
-    assertEquals(List.of(Map.of("x", 1)), getNextStates("VARIABLE x", "\\E v \\in {0, 1} : x = v /\\ ~(x = 0)"));
+  public void testEnabledIndependence() {
+    String spec = """
+        VARIABLES x
+        Init == x = 0
+        Next == x' = 1 /\\ ENABLED (x' = 2)
+        Inv == ENABLED Next
+        """;
+    isTrace(
+        spec,
+        Map.of("x", 0),
+        Map.of("x", 1),
+        Map.of("x", 1),
+        Map.of("x", 1));
   }
 
   @Test
-  public void emptySetRegressionTest() {
-    assertEquals("false", Utils.interpret("VARIABLE x x \\in {}"));
-    assertEquals("false", Utils.interpret("VARIABLE x \\E v \\in {} : x = v"));
+  public void testEnabledPrime() {
+    String spec = """
+        VARIABLES x
+        A == x = 1 /\\ x' = 2
+        Init == x = 0
+        Next == x' = 1 /\\ (ENABLED A)'
+        Inv == ENABLED Next
+        """;
+    isTrace(
+        spec,
+        Map.of("x", 0),
+        Map.of("x", 1),
+        Map.of("x", 1),
+        Map.of("x", 1));
   }
 
   @Test
-  public void testRegressionEnabledPartialState() {
+  public void testEnabledPrimeFalse() {
+    String spec = """
+        VARIABLES x
+        A == ~(x = 1) /\\ x' = 2
+        Init == x = 0
+        Next == x' = 1 /\\ (ENABLED A)'
+        Inv == TRUE
+        """;
+    isNotTrace(
+        spec,
+        Map.of("x", 0),
+        Map.of("x", 1));
+  }
+
+  @Test
+  public void testEnabledInitialState() {
+    String spec = """
+        VARIABLES x
+        Init == x = 0 /\\ ENABLED (x' = x + 1)
+        Next == FALSE
+        Inv == TRUE
+        """;
+    isTrace(
+        spec,
+        Map.of("x", 0));
+  }
+
+  @Test
+  public void testEnabledPartialState() {
     String spec = """
         VARIABLES x, y
         Init == x = 0 /\\ y = 0
@@ -308,6 +397,46 @@ public class TestActionEvaluation {
         Inv == ENABLED (x' = 1)
         """;
     isTrace(spec, Map.of("x", 0, "y", 0));
+  }
+
+  @Test
+  public void testEnabledCleanup() {
+    String spec = """
+        VARIABLES x, y
+        Init == x \\in {0, 1} /\\ ENABLED (x' = 2) /\\ y = x
+        Next == FALSE
+        Inv == TRUE
+        """;
+    isTrace(spec, Map.of("x", 0, "y", 0));
+    isTrace(spec, Map.of("x", 1, "y", 1));
+  }
+
+  @Test
+  public void testEnabledFalseCleanup() {
+    String spec = """
+        VARIABLES x, y
+        Init == x \\in {0, 1} /\\ ~ENABLED (x' = 2 /\\ FALSE) /\\ y = x
+        Next == FALSE
+        Inv == TRUE
+        """;
+    isTrace(spec, Map.of("x", 0, "y", 0));
+    isTrace(spec, Map.of("x", 1, "y", 1));
+  }
+
+  @Test
+  public void testEnabledEnclosingPrimeRestore() {
+    String spec = """
+        VARIABLES x
+        Init == x = 0
+        Next == x' = 1 /\\ ((ENABLED (x' = 2)) /\\ x = 1)'
+        Inv == TRUE
+        """;
+    isTrace(
+        spec,
+        Map.of("x", 0),
+        Map.of("x", 1),
+        Map.of("x", 1),
+        Map.of("x", 1));
   }
 
   private static void stepThroughActions(String spec, String... actions) {
