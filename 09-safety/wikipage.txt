@@ -116,7 +116,7 @@ Create a new ''checkSafety()'' method in the ''ModelChecker'' class:
 
 This method indicates success (the invariants hold in every state) by returning ''null''.
 If the invariants do not hold in every state, the method returns a state trace leading to the failing state.
-Define the ''Step'' and ''StateTrace'' record near the top of the ''ModelChecker'' class:
+Define the ''Step'' and ''StateTrace'' records near the top of the ''ModelChecker'' class:
 <code java [highlight_lines_extra="3,4"]>
 class ModelChecker {
 
@@ -214,7 +214,7 @@ Here is how to implement the ''reconstructStateTrace()'' helper for the ''ModelC
       trace.add(predecessor);
       predecessor = predecessors.get(predecessor);
     } while (predecessor != null);
-    trace =  trace.reversed();
+    trace = trace.reversed();
 
   }
 </code>
@@ -245,7 +245,7 @@ Full TLA⁺ source files cannot be run as programs; all we can do is model-check
 
 The simplest place to call the model-checker is at the bottom of the ''run()'' method in the ''TlaPlus'' class; add this code:
 <code java [highlight_lines_extra="1,2,3,4,5,6,7,8,9"]>
-    if (!replMode) {
+    if (!replMode && !hadRuntimeError) {
       ModelChecker mc = new ModelChecker(interpreter, statements);
       ModelChecker.StateTrace trace = mc.checkSafety();
       System.out.println(

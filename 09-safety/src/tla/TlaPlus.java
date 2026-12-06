@@ -71,7 +71,7 @@ public class TlaPlus {
       interpreter.interpret(statements);
     }
 
-    if (!replMode) {
+    if (!replMode && !hadRuntimeError) {
       ModelChecker mc = new ModelChecker(interpreter, statements);
       ModelChecker.StateTrace trace = mc.checkSafety();
       System.out.println(

@@ -413,7 +413,7 @@ First we need to extend ''getNextStates()'' with a boolean parameter controlling
         }
 </code>
 
-Now for the actual implementation of ''ENABLED'': first store the execution context, set the value of the current state depending on the current value of ''primed'' then set ''primed'' to false, call ''getNextStates()'', and then restore the execution context:
+Now for the actual implementation of ''ENABLED'': first store the execution context, set the value of the current state depending on the current value of ''primed'', set ''primed'' to false, call ''getNextStates()'', and then restore the execution context:
 <code java [highlight_lines_extra="2,3,4,5,6,7,8,9,10,11,12,13,14"]>
       } case ENABLED: {
         Map<String, Object> oldCurrent = current;
