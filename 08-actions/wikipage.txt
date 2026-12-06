@@ -385,26 +385,18 @@ We can now generate all nondeterministic next states by calling ''getNextStates(
 ===== The ENABLED Operator =====
 
 Now that we've written ''getNextStates()'', we can fully define the ''ENABLED'' prefix operator!
-An expression ''ENABLED Action'' evaluates to ''true'' if ''Action'' produces at least one possible next state.
-So, as simple as a quick call to ''getNextStates()'' to see whether it returns an empty list or not!
-Well, not quite - the ''ENABLED'' operator can possibly be evaluated //inside// an action, so inside a call to ''getNextStates()''!
-This means we need some extra ceremony to stash the current values of ''next'' and ''possibleNext'', then restore them using the standard ''try''/''finally'' block method.
-''ENABLED'' also accepts incomplete states, so ''getNextStates()'' will need to be modified to support that.
-Add the highlighted code to the ''ENABLED'' case in ''visitUnaryExpr()'':
-<code java [highlight_lines_extra="2,3,4,5,6,7,8,9"]>
-      } case ENABLED: {
-        Map<String, Object> oldNext = next;
-        Set<Map<String,Object>> oldPossibleNext = possibleNext;
-        try {
-          return !getNextStates(expr.operator, expr.expr, true).isEmpty();
-        } finally {
-          next = oldNext;
-          possibleNext = oldPossibleNext;
-        }
-      } case NOT: {
-</code>
+The ''ENABLED'' operator is very weird, and difficult to get right; empirically, every TLA⁺ interpreter created after TLC has had bugs in its implementation of ''ENABLED'' - including this one!
+At a basic level, ''ENABLED A'' evaluates to true if ''A'' produces at least one possible next state.
+However, ''ENABLED A'' also has the following unintuitive properties:
+  - The next states can be partial, so if the spec has ''VARIABLES x, y'' and ''A'' only constrains the values of one of ''x'' or ''y'', that still counts as a possible next state for the purposes of ''ENABLED''.
+  - ''ENABLED TRUE'' is true - you can think of this as the minimal case of the previous point, where no variables are constrained at all.
+  - ''%%(ENABLED A)'%%'' is a legal expression, perhaps the weirdest expression in TLA⁺ - it asks whether ''A'' is enabled in the //next// state, not the current state.
+  - ''x' = 1 /\ ENABLED (x' = 2)'' evaluates to true; the pre-existing constraint of ''x' = 1'' does not apply in the evaluation context of ''ENABLED''.
+  - ''%%x' = 1 /\ (ENABLED (x = 2))'%%'' evaluates to false; since ''%%(ENABLED (x = 2))'%%'' checks enablement in the //next// state, the pre-existing constraint of ''x' = 1'' //does// apply in the evaluation context of ''ENABLED'', but as the //current// state.
 
-Then modify ''getNextStates()'' by adding a new parameter, ''acceptIncompleteStates'', which allows it to add incomplete states to the ''confirmedNext'' set as required by ''ENABLED'':
+That's a lot of rules!
+Thankfully the implementation logic breaks down relatively simply: create an isolated execution context, see whether ''getNextStates()'' returns a nonempty list, and then restore the old execution context.
+First we need to extend ''getNextStates()'' with a boolean parameter controlling whether it accepts partially-defined states:
 <code java [highlight_lines_extra="1,11"]>
   List<Map<String, Object>> getNextStates(Token location, Expr action, boolean acceptIncompleteStates) {
     Set<Map<String, Object>> confirmedNext = new HashSet<>();
@@ -421,7 +413,25 @@ Then modify ''getNextStates()'' by adding a new parameter, ''acceptIncompleteSta
         }
 </code>
 
-This change lets ''ENABLED Action'' only have ''Action'' determine the value of //some// of the spec's variables, instead of requiring it determine all of them.
+Now for the actual implementation of ''ENABLED'': first store the execution context, set the value of the current state depending on the current value of ''primed'' then set ''primed'' to false, call ''getNextStates()'', and then restore the execution context:
+<code java [highlight_lines_extra="2,3,4,5,6,7,8,9,10,11,12,13,14"]>
+      } case ENABLED: {
+        Map<String, Object> oldCurrent = current;
+        Map<String, Object> oldNext = next;
+        Set<Map<String,Object>> oldPossibleNext = possibleNext;
+        boolean oldPrimed = primed;
+        try {
+          current = primed ? next : current;
+          primed = false;
+          return !getNextStates(expr.operator, expr.expr, true).isEmpty();
+        } finally {
+          current = oldCurrent;
+          next = oldNext;
+          possibleNext = oldPossibleNext;
+          primed = oldPrimed;
+        }
+      } case NOT: {
+</code>
 
 This is a big milestone: we now have fully defined //everything// in our minimal TLA⁺ language subset!
 We aren't at the end yet, but it's well within sight.
