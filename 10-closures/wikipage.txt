@@ -45,8 +45,8 @@ In formal language design, these are whimsically called //[[https://en.wikipedia
 
 ====== Section 10.6: Local Functions and Closures ======
 
-At this time you might want to read [[https://craftinginterpreters.com/functions.html#local-functions-and-closures|section 10.6]] of //Crafting Interpreters// on implementing closures, although our approach differs slightly.
-It shares the underlying method - the callable object carries around a snapshot of its environment.
+Our approach differs slightly from [[https://craftinginterpreters.com/functions.html#local-functions-and-closures|section 10.6]] of //Crafting Interpreters// on implementing closures.
+It shares the underlying method - the callable object carries around a reference the environment in which it was defined.
 For our changes, instead of modifying & abusing our ''TlaOperator'' class to work like a thunk, we'll just add another implementation of our nice ''TlaCallable'' interface; create a new source file, ''Thunk.java'':
 <code java>
 package tla;
@@ -74,6 +74,9 @@ Then, back in ''visitVariableExpr()'' of the ''Interpreter'' class, modify the a
     }
 </code>
 
+Now, when the body of an operator is evaluated, the interpreter will find these ''Thunk'' objects instead of the pre-evaluated argument values.
+The interpreter will evalute the ''Thunk''s in place, using the ''primed'' context appropriately.
+
 And... that's it!
 That is the entirety of the changes necessary to make operators work like macros.
 This final chapter was short & sweet.
@@ -90,7 +93,8 @@ Unfortunately, since we allow operator re-definition in the REPL there is a limi
 We also allow considerably more flexible set values than TLC; for example, we allow the set ''{1, {}, {{}}}''. TLC requires all set elements to be the same fundamental datatype.
 You can fix this with additional runtime validation checks.
 
-Finally, our model checker currently does not error on partial (incomplete) state definitions where not every variable has been assigned a value in the next state; this should be detected & surfaced as an error to the user.
+Finally, our model checker currently does not error on partial (incomplete) state definitions where not every variable has been assigned a value in the next state.
+Currently these incomplete states are silently dropped; they should probably be detected & surfaced as an error to the user.
 
 Other than that, it's mostly a matter of skipping features for simplicity.
 You now have a solid base on which to build or extend the model checker with any features you wish!
